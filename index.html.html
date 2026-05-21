@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADR Advisor - Live Calculator</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #2f5496 0%, #1e3a5f 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 40px 30px;
+        }
+        .input-section {
+            background: #f5f5f5;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        input[type="text"],
+        input[type="number"],
+        select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'Calibri', Arial;
+        }
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+        }
+        input[type="number"] {
+            width: 150px;
+        }
+        select {
+            padding: 12px;
+            cursor: pointer;
+        }
+        button {
+            padding: 12px 30px;
+            background: #2f5496;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #1e3a5f;
+        }
+        .data-display {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .data-row {
+            display: grid;
+            grid-template-columns: 140px 1fr;
+            gap: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .data-row:last-child {
+            border-bottom: none;
+        }
+        .data-label {
+            font-weight: bold;
+            color: #2f5496;
+        }
+        .data-value {
+            color: #333;
+        }
+        .result-section {
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 3px solid;
+        }
+        .result-section.limited-qty {
+            background: #E8F5E9;
+            color: #1B5E20;
+            border-color: #4CAF50;
+        }
+        .result-section.full-adr {
+            background: #FFEBEE;
+            color: #B71C1C;
+            border-color: #F44336;
+        }
+        .result-section.exempt {
+            background: #FFF8E1;
+            color: #F57F17;
+            border-color: #FBC02D;
+        }
+        .result-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        .result-text {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        .result-desc {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: #2f5496;
+            color: white;
+        }
+        .tab-content {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .tab-content h3 {
+            margin-bottom: 10px;
+            color: #2f5496;
+        }
+        .suggestions {
+            background: #E3F2FD;
+            border-left: 4px solid #2f5496;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .suggestions h4 {
+            color: #2f5496;
+            margin-bottom: 8px;
+        }
+        .suggestions ul {
+            margin-left: 20px;
+        }
+        .suggestions li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const ADRCalculator = () => {
+            const substances = {
+                '1005': { name: 'AMMONIA, ANHYDROUS', class: '2', pg: '-', lq_limit: 268, unit: 'kg', result_type: 'check', desc: 'Toxic gas - may require full ADR above 268 kg' },
+                '1011': { name: 'BUTANE', class: '2', pg: '-', lq_limit: 40, unit: 'kg', result_type: 'check', desc: 'Flammable gas - limited to 40 kg' },
+                '1048': { name: 'HYDROGEN BROMIDE, ANHYDROUS', class: '2', pg: '-', lq_limit: 100, unit: 'kg', result_type: 'check', desc: 'Toxic gas - 100 kg limit' },
+                '1072': { name: 'OXYGEN, COMPRESSED', class: '2', pg: '-', lq_limit: 75, unit: 'kg', result_type: 'check', desc: 'Non-flammable gas - 75 kg limit' },
+                '1077': { name: 'PROPYLENE', class: '2', pg: '-', lq_limit: 75, unit: 'kg', result_type: 'check', desc: 'Flammable gas - careful at high quantities' },
+                '1090': { name: 'ACETONE', class: '3', pg: 'II', lq_limit: 1, unit: 'L', result_type: 'check', desc: 'Flammable liquid - 1 L limit for LQ' },
+                '1203': { name: 'MOTOR SPIRIT / GASOLINE', class: '3', pg: 'II', lq_limit: 1, unit: 'L', result_type: 'check', desc: 'Flammable liquid - strict limit' },
+                '1230': { name: 'METHANOL', class: '3', pg: 'II', lq_limit: 1, unit: 'L', result_type: 'check', desc: 'Flammable liquid - 1 L only' },
+                '1263': { name: 'PAINT (lacquer, enamel...)', class: '3', pg: 'I/II', lq_limit: 0.5, unit: 'L', result_type: 'check', desc: 'Flammable liquid - very strict' },
+                '1410': { name: 'LITHIUM ALUMINIUM HYDRIDE', class: '4.3', pg: 'I', lq_limit: 0, unit: 'kg', result_type: 'check', desc: 'Water-reactive - special rules' }
+            };
+
+            const [unNumber, setUnNumber] = React.useState('1203');
+            const [quantity, setQuantity] = React.useState('');
+            const [result, setResult] = React.useState(null);
+            const [activeTab, setActiveTab] = React.useState('requirements');
+
+            const calculateResult = () => {
+                if (!unNumber || !quantity) {
+                    setResult(null);
+                    return;
+                }
+
+                const substance = substances[unNumber];
+                if (!substance) {
+                    setResult(null);
+                    return;
+                }
+
+                const qty = parseFloat(quantity);
+                const limit = substance.lq_limit;
+
+                let resultType = 'exempt';
+                if (limit > 0 && qty > limit) {
+                    resultType = 'full-adr';
+                } else if (limit > 0 && qty > 0 && qty <= limit) {
+                    resultType = 'limited-qty';
+                } else if (limit === 0) {
+                    resultType = 'full-adr';
+                }
+
+                setResult({
+                    substance: substance,
+                    quantity: qty,
+                    type: resultType,
+                    limit: limit
+                });
+            };
+
+            React.useEffect(() => {
+                calculateResult();
+            }, [unNumber, quantity]);
+
+            const getResultContent = () => {
+                if (!result) {
+                    return <div style={{ textAlign: 'center', color: '#999', padding: '20px' }}>Enter UN number and quantity</div>;
+                }
+
+                if (result.type === 'limited-qty') {
+                    return (
+                        <div className="result-section limited-qty">
+                            <div className="result-icon">✅</div>
+                            <div className="result-text">LIMITED QUANTITY — Simplified Requirements Apply</div>
+                            <div className="result-desc">
+                                Quantity {result.quantity} {result.substance.unit} is BELOW the limit of {result.limit} {result.substance.unit}<br/>
+                                Simplified requirements: no ADR transport document required, no orange plates required
+                            </div>
+                        </div>
+                    );
+                } else if (result.type === 'full-adr') {
+                    return (
+                        <div className="result-section full-adr">
+                            <div className="result-icon">🔴</div>
+                            <div className="result-text">FULL ADR — FULL COMPLIANCE REQUIRED</div>
+                            <div className="result-desc">
+                                Quantity {result.quantity} {result.substance.unit} EXCEEDS the limit of {result.limit} {result.substance.unit}<br/>
+                                Required: dangerous goods permit, transport document, orange plates, ADR driver certificate
+                            </div>
+                        </div>
+                    );
+                } else {
+                    return (
+                        <div className="result-section exempt">
+                            <div className="result-icon">🟢</div>
+                            <div className="result-text">EXEMPT — No ADR Requirements</div>
+                            <div className="result-desc">
+                                This substance has a specific exemption or the quantity is below the minimum threshold<br/>
+                                May be transported as ordinary goods
+                            </div>
+                        </div>
+                    );
+                }
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>🧮 ADR ADVISOR</h1>
+                        <p>Live Calculator — Instant ADR Classification</p>
+                        <p style={{ marginTop: '10px', fontSize: '12px' }}>ADR 2025 (ECE/TRANS/352) — Valid until 30 June 2027</p>
+                    </div>
+
+                    <div className="content">
+                        <div className="input-section">
+                            <div className="input-group">
+                                <label>Select dangerous good (UN number)</label>
+                                <select value={unNumber} onChange={(e) => setUnNumber(e.target.value)}>
+                                    {Object.entries(substances).map(([un, data]) => (
+                                        <option key={un} value={un}>
+                                            UN {un} - {data.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="input-group">
+                                <label>Enter quantity ({substances[unNumber]?.unit || 'kg/L'})</label>
+                                <input 
+                                    type="number" 
+                                    value={quantity} 
+                                    onChange={(e) => setQuantity(e.target.value)}
+                                    placeholder="e.g. 50"
+                                    step="0.1"
+                                    min="0"
+                                />
+                            </div>
+                        </div>
+
+                        {result && (
+                            <div className="data-display">
+                                <div className="data-row">
+                                    <div className="data-label">UN Number:</div>
+                                    <div className="data-value">{unNumber}</div>
+                                </div>
+                                <div className="data-row">
+                                    <div className="data-label">Class:</div>
+                                    <div className="data-value">{result.substance.class}</div>
+                                </div>
+                                <div className="data-row">
+                                    <div className="data-label">Proper Shipping Name:</div>
+                                    <div className="data-value">{result.substance.name}</div>
+                                </div>
+                                <div className="data-row">
+                                    <div className="data-label">LQ Limit:</div>
+                                    <div className="data-value">{result.limit > 0 ? result.limit + ' ' + result.substance.unit : 'No LQ'}</div>
+                                </div>
+                                <div className="data-row">
+                                    <div className="data-label">Your quantity:</div>
+                                    <div className="data-value">{result.quantity} {result.substance.unit}</div>
+                                </div>
+                            </div>
+                        )}
+
+                        {getResultContent()}
+
+                        {result && (
+                            <div className="suggestions">
+                                <h4>💡 What you need to know:</h4>
+                                <ul>
+                                    {result.type === 'limited-qty' && (
+                                        <>
+                                            <li>No ADR transport document required (CMR is sufficient)</li>
+                                            <li>Each package must display the white diamond LQ mark</li>
+                                            <li>Standard vehicle and driver without an ADR certificate are sufficient</li>
+                                            <li>No orange plates required on the vehicle</li>
+                                        </>
+                                    )}
+                                    {result.type === 'full-adr' && (
+                                        <>
+                                            <li>A dangerous goods transport permit is required</li>
+                                            <li>An ADR transport document with full details is required</li>
+                                            <li>The vehicle must be approved for dangerous goods transport</li>
+                                            <li>The driver must hold an ADR certificate (if quantity exceeds 1,000 points)</li>
+                                            <li>Orange hazard plates must be displayed on the vehicle</li>
+                                            <li>Written instructions in case of emergency are required for the driver</li>
+                                        </>
+                                    )}
+                                    {result.type === 'exempt' && (
+                                        <>
+                                            <li>No special ADR requirements</li>
+                                            <li>May be transported as ordinary goods</li>
+                                            <li>A standard CMR document is sufficient</li>
+                                        </>
+                                    )}
+                                </ul>
+                            </div>
+                        )}
+
+                        <div className="tabs">
+                            <button 
+                                className={`tab-btn ${activeTab === 'requirements' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('requirements')}
+                            >
+                                Full ADR Requirements
+                            </button>
+                            <button 
+                                className={`tab-btn ${activeTab === 'equipment' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('equipment')}
+                            >
+                                Vehicle & Equipment
+                            </button>
+                            <button 
+                                className={`tab-btn ${activeTab === 'documents' ? 'active' : ''}`}
+                                onClick={() => setActiveTab('documents')}
+                            >
+                                Required Documents
+                            </button>
+                        </div>
+
+                        {activeTab === 'requirements' && (
+                            <div className="tab-content">
+                                <h3>What you need for FULL ADR:</h3>
+                                <p>✅ Transport document (CMR with ADR field 6)</p>
+                                <p>✅ Orange plates (400×300 mm) — front and rear</p>
+                                <p>✅ Danger labels on packages (100×100 mm) — packaging must be correctly marked</p>
+                                <p>✅ Vehicle approved for dangerous goods (AT, FL, OX or EX)</p>
+                                <p>✅ ADR driver certificate (if &gt;1,000 points)</p>
+                                <p>✅ Written instructions in case of emergency in the driver's language</p>
+                                <p>✅ Equipment: fire extinguishers, high-visibility vest, safety triangles, wheel chock, torch...</p>
+                            </div>
+                        )}
+
+                        {activeTab === 'equipment' && (
+                            <div className="tab-content">
+                                <h3>Mandatory vehicle equipment:</h3>
+                                <p>🔥 Fire extinguishers: 2 kg for cab + 6 kg for load</p>
+                                <p>⚠️ 2 safety triangles</p>
+                                <p>🦺 High-visibility vest for each crew member</p>
+                                <p>🔦 Battery-powered torch (non-sparking)</p>
+                                <p>📋 First aid kit</p>
+                                <p>🚗 Wheel chock</p>
+                                <p>✅ Vehicle must be approved for ADR transport</p>
+                            </div>
+                        )}
+
+                        {activeTab === 'documents' && (
+                            <div className="tab-content">
+                                <h3>Required documents:</h3>
+                                <p>📄 CMR (transport document with ADR field 6)</p>
+                                <p>📄 ADR Shipper's Declaration</p>
+                                <p>📄 Written instructions in case of emergency for each substance</p>
+                                <p>📄 Dangerous goods transport permit (if required)</p>
+                                <p>📄 Driving licence + ADR certificate</p>
+                                <p>📄 Vehicle registration + insurance</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<ADRCalculator />, document.getElementById('root'));
+    </script>
+</body>
+</html>
